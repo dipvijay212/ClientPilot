@@ -1,0 +1,130 @@
+---
+description: ClientPilot AI architecture and coding rules. Apply to every change in this project.
+globs:
+alwaysApply: true
+---
+
+# ClientPilot AI — Development Rules
+
+ClientPilot AI is an AI-powered client acquisition, CRM, sales automation and business management platform for a freelance web developer. This repository is the **frontend only**.
+
+## Stack (do not swap or add alternatives)
+
+- Next.js 16 App Router (Turbopack, `cacheComponents` enabled), React 19, TypeScript strict
+- Tailwind CSS v4 (CSS-first config in `src/app/globals.css`, no `tailwind.config`)
+- lucide-react (icons), Recharts (charts), Zustand (client state), React Hook Form + Zod + `@hookform/resolvers/zod` (forms), Sonner (toasts), date-fns (dates), dnd-kit (drag and drop), clsx + tailwind-merge via `cn()`
+- This Next.js version may differ from older knowledge: read `node_modules/next/dist/docs/` before using an unfamiliar API.
+
+## Hard rules
+
+- NO shadcn/ui, Material UI, Bootstrap, Chakra, Ant Design or any other component library. Build components with Tailwind.
+- NO backend, API routes for business logic, databases or Docker.
+- NO paid APIs. AI features are mocked in the frontend service layer until a backend exists.
+- NO secrets in frontend code or `NEXT_PUBLIC_*` variables. Only add public config to `.env.example` and `src/config/env.ts`.
+- NO `any`. Use `unknown` + narrowing, generics, or precise types. `as` casts only where TypeScript cannot express a proven fact.
+- Persist data only through the service layer (mock → localStorage). Never call `localStorage` directly from components; use `src/lib/storage.ts` or a store.
+- Do not open the Chrome browser; use Safari if a browser is needed.
+
+## Folder structure
+
+```
+src/
+  app/            routes & layouts only; keep pages thin, compose feature components
+    (auth)/       guest-only pages (login, forgot/reset password) wrapped in GuestGuard
+    (app)/        protected pages wrapped in AuthGuard + AppShell
+  components/ui/  generic primitives (Button, Card, Badge, Input, FormField, …)
+  components/layout/  app-shell parts (Sidebar, Header, ThemeToggle)
+  components/providers/  client providers, composed in AppProviders
+  config/         appConfig, env (Zod-validated), navigation, label maps
+  features/<name>/
+    components/   feature UI
+    hooks/        feature hooks
+    schemas/      Zod schemas + `z.infer` form types
+    services/     feature service built on createRepository()
+    index.ts      public API — import features only via "@/features/<name>"
+  hooks/          cross-feature hooks
+  lib/            pure utilities (cn, format*, storage)
+  mocks/          seed data
+  services/       Repository interface, httpClient, mock + http implementations
+  store/          Zustand stores
+  types/          shared domain interfaces
+```
+
+- Import with the `@/` alias, never long relative paths across folders.
+- A feature may import another feature only through its `index.ts`.
+- Shared types go in `src/types`; feature-only types stay in the feature.
+- New routes for the app area go under `src/app/(app)/<route>/page.tsx` and must have an entry in `navigationGroups` (`src/config/navigation.ts`) so the sidebar, breadcrumbs and search pick them up. Replace the `RoutePlaceholder` when a module is built and set `enabled: true`.
+- Use `PageHeader` at the top of every page.
+
+## Data access
+
+- Every entity extends `BaseEntity` (`id`, `createdAt`, `updatedAt`, ISO strings).
+- Create a repository with `createRepository<T>({ resource, idPrefix, seed })`; it returns the mock or HTTP implementation based on `appConfig.api.useMock`. Never import `createLocalStorageRepository` or `createHttpRepository` from features.
+- Services return `Promise<ApiResult<T>>` and never throw. Check `result.ok` and show errors with Sonner `toast.error(result.error.message)`.
+- Add domain-specific methods by spreading the repository: `{ ...repository, move: (...) => repository.update(...) }`.
+- New mock data: add to `src/mocks/data`, export from `src/mocks/index.ts`, use fixed ISO dates, and bump `appConfig.mockDataVersion` when the seed shape changes.
+- Keep all localStorage keys in `appConfig.storageKeys`.
+
+## Components & styling
+
+- Server Components by default. Add `"use client"` only where state, effects, browser APIs, stores or event handlers are needed; push it to the smallest leaf.
+- With Cache Components, do not call `Date.now()`, `new Date()`, `Math.random()` or read localStorage during server render. Do it in client components/effects or event handlers.
+- Use semantic color tokens: `bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `bg-muted`, `border-border`, `bg-primary`, `text-primary-foreground`, `text-success|warning|danger`. Do not hard-code palette colors (`bg-white`, `text-gray-500`) — dark mode depends on tokens.
+- Dark mode is class-based (`dark:` variant works). The theme store is `useThemeStore`.
+- Merge classes with `cn()`; expose a `className` prop on reusable components.
+- Reuse `src/components/ui` primitives before writing new markup. Add a new primitive there when a pattern repeats in two or more places.
+- Mobile first: design for 360px wide, then add `sm:`/`md:`/`lg:` breakpoints. Tables must scroll horizontally or collapse into cards on mobile.
+- Icons: lucide-react with `aria-hidden="true"` when decorative; icon-only buttons need `aria-label`.
+
+## Layout & design system
+
+- Use the primitives in `@/components/ui` (Alert, Avatar, Badge, Button/buttonStyles, Card, Checkbox, ConfirmDialog, DataTable, Drawer, Dropdown, EmptyState, FilterBar, FormField, Input, Kbd, Modal, PageHeader, Pagination, PasswordInput, Popover, SearchInput, Select, Skeleton, StatCard, Tabs, Textarea, Toggle, Tooltip). Do not re-implement them inside features.
+- Modal/Drawer use native `<dialog>`; mark the initial focus target with `data-autofocus`.
+- Style links that look like buttons with `buttonStyles()`; never nest `<button>` in `<a>`.
+- Sidebar collapsed styles use `lg:sidebar-collapsed:*`; UI preferences live in `useUiStore` (persisted, rehydrated after mount).
+- With Cache Components, any client component calling `usePathname`, `useSearchParams` etc. must sit inside `<Suspense>` with a meaningful fallback.
+
+## Charts & data visualisation
+
+- Recharts for axis charts (`responsive` prop + `style={{ width: "100%", height }}`, `accessibilityLayer={false}` inside `ChartCard`); plain HTML for segmented bars.
+- Single series → one hue (`var(--color-primary)`), no legend. Categorical → `--chart-1…5` in fixed order (validated light and dark, never cycled); text never takes a series colour; text inside fills uses `text-chart-ink`.
+- No dual axes, no pies or donuts (use ranked bars or a segmented bar), hairline solid grids, bars ≤ 24px with 4px rounded data ends.
+- Every chart sits in `ChartCard` with a text `summary` and a `table` (the "View data" view). Every chart has a tooltip.
+- A date filter scopes everything below it; a panel that ignores it must say so in its description.
+- Refetch keeps the previous render dimmed; skeletons only on first load.
+
+## Mock data & honesty
+
+- Add mock records with fixed ISO dates relative to `MOCK_ANCHOR` (or via `mocks/factory.ts` helpers with the seeded RNG). Never `Math.random()` / `Date.now()` in mock files.
+- Derive related records from each other so the numbers agree; bump `appConfig.mockDataVersion` after changes.
+- Never display a simulated or missing integration as connected or online. Use `ServiceState` `simulated` / `not_configured` and the `SimulatedBadge` on simulated data.
+
+## Authentication
+
+- Single-admin system. Never add public registration.
+- Auth is DEMO MODE until a backend exists; keep it labelled as demo in the UI.
+- Never store passwords, password hashes or auth tokens in localStorage/sessionStorage or JS state beyond the submit handler. The mock keeps only `AuthSession` (profile + expiry).
+- Use `authService` / `useAuthStore` only. The future backend uses httpOnly, Secure, SameSite cookies via `createHttpAuthService` (`credentials: "include"`).
+- Only `AuthGuard` / `GuestGuard` navigate on auth changes; call `logout(reason)` and let the guard redirect.
+- Validate redirect targets with `safeRedirectPath()`.
+- Auth error messages must not reveal whether an email exists.
+
+## Accessibility
+
+- Semantic HTML: `header`, `nav`, `main`, `section`, `article`, `footer`, `button` for actions, `a`/`Link` for navigation, correct heading order.
+- Every form control has a visible `<label>` (use `FormField`), errors are linked via `aria-describedby` and set `aria-invalid`.
+- Visible focus styles (`focus-visible:outline-*`); everything reachable by keyboard, including drag and drop (configure dnd-kit `KeyboardSensor`).
+- Dialogs trap focus and close on Escape. Respect `prefers-reduced-motion`.
+- Charts get a text summary or accessible table alternative.
+
+## Forms
+
+- Schema in `features/<name>/schemas/*.schema.ts` using Zod v4 APIs (`z.email()`, `z.url()`, `z.iso.datetime()`, `{ error: "..." }`).
+- `useForm<FormValues>({ resolver: zodResolver(schema), defaultValues })`.
+- On submit call the feature service, toast success/failure, disable the submit button while pending.
+
+## Quality gates
+
+- Before finishing any step run `npm run lint`, `npm run typecheck` and `npm run build`, and fix every error and warning.
+- Update `docs/PROGRESS.md` (status table + decisions log) at the end of each step.
+- Keep the README in sync when scripts, env vars or structure change.

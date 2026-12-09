@@ -1,36 +1,177 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ClientPilot AI
 
-## Getting Started
+AI-powered client acquisition, CRM, sales automation and business management platform for a freelance web developer.
 
-First, run the development server:
+> **Status:** App shell, design system, demo authentication and the business dashboard are in place (frontend only, mock data). See [docs/PROGRESS.md](docs/PROGRESS.md).
+
+## Tech stack
+
+| Area | Choice |
+| --- | --- |
+| Framework | Next.js 16 (App Router, Turbopack) |
+| Language | TypeScript (strict, `noUncheckedIndexedAccess`) |
+| Styling | Tailwind CSS v4 (CSS-first config, light/dark tokens) |
+| Icons | lucide-react |
+| Charts | Recharts |
+| State | Zustand |
+| Forms & validation | React Hook Form + Zod (`@hookform/resolvers`) |
+| Notifications | Sonner |
+| Dates | date-fns |
+| Drag and drop | dnd-kit |
+
+No component libraries (no shadcn/ui, MUI or Bootstrap), no backend, no paid APIs, no Docker.
+
+## Requirements
+
+- Node.js **20.9 or newer** (tested on Node 26)
+- npm 10+
+
+## Getting started
 
 ```bash
+# 1. Install dependencies
+npm install
+
+# 2. Create your local env file
+cp .env.example .env.local
+
+# 3. Start the dev server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open <http://localhost:3000/login> (Safari: `open -a Safari http://localhost:3000/login`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Demo sign-in
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Authentication is **simulated (demo mode)** while there is no backend:
 
-## Learn More
+| Email | Password |
+| --- | --- |
+| `demo@clientpilot.ai` | `Demo@12345` |
 
-To learn more about Next.js, take a look at the following resources:
+The login page also has a "Fill in demo credentials" button. There is no public registration (single-admin system).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Scripts
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Production build |
+| `npm start` | Serve the production build |
+| `npm run lint` | ESLint |
+| `npm run lint:fix` | ESLint with auto-fix |
+| `npm run typecheck` | TypeScript check without emitting |
+| `npm run check` | Lint + typecheck + build (run before every commit) |
 
-## Deploy on Vercel
+## Environment variables
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+All variables are listed in [.env.example](.env.example). They are all `NEXT_PUBLIC_*`, which means they are **embedded in the browser bundle and public**. Never put API keys or other secrets in them. Secrets will live only in the future backend.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_APP_NAME` | `ClientPilot AI` | Display name |
+| `NEXT_PUBLIC_APP_URL` | `http://localhost:3000` | Public URL of the frontend |
+| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:4000/api` | Future backend base URL |
+| `NEXT_PUBLIC_USE_MOCK_API` | `true` | `true` = localStorage mock data, `false` = HTTP backend |
+| `NEXT_PUBLIC_MOCK_LATENCY_MS` | `300` | Simulated latency for mock calls |
+| `NEXT_PUBLIC_DEMO_SESSION_MINUTES` | `30` | Demo session length without "Remember me" (set to `3` to see the expiry warning) |
+
+Values are validated with Zod in `src/config/env.ts`; an invalid value fails the build.
+
+## Project structure
+
+```
+src/
+├── app/                 # Routes, layouts, global CSS (thin: compose features)
+│   ├── (auth)/          # /login, /forgot-password, /reset-password (guest only)
+│   └── (app)/           # Protected app: AppShell + one folder per sidebar page
+├── components/
+│   ├── ui/              # Design system primitives (see below)
+│   ├── layout/          # AppShell, Sidebar, MobileNav, Header, Breadcrumbs, GlobalSearch, …
+│   └── providers/       # Client providers (theme, toasts) composed in AppProviders
+├── config/              # appConfig, env validation, navigation, labels
+├── features/            # One folder per domain module
+│   ├── <feature>/
+│   │   ├── components/  # Feature-specific UI (added when the module is built)
+│   │   ├── hooks/
+│   │   ├── schemas/     # Zod schemas + inferred form types
+│   │   ├── services/    # Feature service built on the Repository abstraction
+│   │   └── index.ts     # Public API of the feature
+│   └── shared-schemas.ts
+├── hooks/               # Cross-feature hooks (useApiQuery)
+├── lib/                 # Utilities (cn, formatters, storage, theme script)
+├── mocks/               # Seed data for the mock layer
+├── services/            # Data-access abstraction
+│   ├── api/             # Repository interface, HTTP client, result helpers, query helpers
+│   ├── mock/            # localStorage Repository implementation
+│   ├── http/            # REST Repository implementation (future backend)
+│   └── repository-factory.ts  # Picks mock or HTTP from config
+├── store/               # Zustand stores (theme, ui)
+└── types/               # Shared TypeScript interfaces
+```
+
+Features currently scaffolded: `auth`, `dashboard`, `leads`, `clients`, `deals`, `projects`, `invoices`, `tasks` (+ activities).
+
+## Design system
+
+All primitives live in `src/components/ui` and are exported from `@/components/ui`:
+
+Alert · Avatar · Badge · Button (`buttonStyles()` for links) · Card · Checkbox · ConfirmDialog · DataTable · Drawer · Dropdown · EmptyState · FilterBar · FormField · Input · Kbd · Modal · PageHeader · Pagination · PasswordInput · Popover · SearchInput · Select · Skeleton · StatCard · Tabs · Textarea · Toggle · Tooltip
+
+- Inter font, primary `#4F46E5`, background `#F8FAFC`, white cards, text `#0F172A`; dark theme via the same tokens.
+- Modal and Drawer use the native `<dialog>` element (focus trap, Escape, focus restore). Put `data-autofocus` on the element that should receive focus.
+- The desktop sidebar collapses to an icon rail; its state, expanded groups and theme persist in localStorage and are applied before first paint.
+- Global search opens with <kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd>.
+
+## Dashboard
+
+`/dashboard` (`src/features/dashboard`) is a business overview built entirely from the shared mock data:
+
+- 10 KPI cards, 6 charts (revenue trend, lead funnel, lead sources, monthly client acquisition, proposal acceptance, project status), 8 activity panels and a system-status panel.
+- Date range filter (7 / 30 / 90 days, 12 months) scopes every number and chart below it, except forward-looking lists (follow-ups, meetings), current snapshots (active projects, pending invoices, project status) and the 12-month client-acquisition chart. Each panel says which.
+- `buildDashboard()` (`services/dashboard.metrics.ts`) is a pure function, so the numbers are testable; `getDashboardData()` loads the collections through the repositories.
+- **Generate report** downloads a CSV of the current view. **Refresh** reloads data; **⋯ → Reset demo data** reseeds the mock data.
+- Charts follow the project's data-viz rules: one hue for single-series charts, a validated categorical palette (`--chart-1…5`), hairline grids, tooltips, and a "View data" table on every chart.
+
+### Honest status
+
+Nothing in demo mode is presented as a live connection. The cloud database shows **Simulated** (browser storage), Gmail and Cloudinary show **Not configured**, and the local AI worker shows **Simulated**. AI jobs and automation runs carry a **Simulated** badge.
+
+### Mock data
+
+`src/mocks/data/generated.ts` builds about 12 months of activity from a seeded random generator, so it's identical on every build, and the records are derived from each other: won leads become clients, clients get projects, projects get invoices. All dates are written relative to `MOCK_ANCHOR` (2026-12-09) and shifted by whole days when seeded (`rebaseMockDates`), so the demo always looks current. Bump `appConfig.mockDataVersion` after changing mock data.
+
+## Authentication (demo mode)
+
+- `authService` (`src/features/auth/services`) has two implementations behind one interface: a **mock** one (now) and a **cookie-based HTTP** one (future backend: `POST /auth/login` sets an httpOnly, Secure cookie; the frontend never sees a token).
+- The mock keeps only a session descriptor (user profile + expiry) in sessionStorage, or localStorage with "Remember me". **Passwords are never stored.**
+- `AuthGuard` protects `(app)`; `GuestGuard` sends signed-in users from the auth pages to `?next` (validated against open redirects) or `/dashboard`.
+- `SessionMonitor` shows a countdown dialog 2 minutes before expiry ("Stay signed in" / "Sign out") and signs out when the session ends.
+- Route protection is client-side while auth is mocked. Add a server-side cookie check in `src/proxy.ts` when the backend exists.
+
+## Data layer
+
+Every feature talks to a `Repository<T>` (`src/services/api/repository.ts`):
+
+```ts
+import { leadsService } from "@/features/leads";
+
+const result = await leadsService.list({ search: "fitness", sortBy: "score", sortDirection: "desc" });
+if (result.ok) {
+  console.log(result.data.items);
+} else {
+  toast.error(result.error.message);
+}
+```
+
+- Service calls **never throw**; they resolve to `ApiResult<T>` (`{ ok: true, data }` or `{ ok: false, error }`).
+- With `NEXT_PUBLIC_USE_MOCK_API=true`, data is seeded from `src/mocks` into localStorage on first use and persisted there. Bump `appConfig.mockDataVersion` to reseed, or call `resetMockData()`.
+- Switching to a real backend means setting `NEXT_PUBLIC_USE_MOCK_API=false`; the REST repository expects `GET/POST /<resource>`, `GET/PATCH/DELETE /<resource>/:id` and `GET /<resource>/all`.
+
+## Theming
+
+Light, dark and system themes. Tokens are CSS variables in `src/app/globals.css` exposed as Tailwind utilities (`bg-card`, `text-muted-foreground`, `border-border`, `bg-primary`, …). An inline script applies the saved theme before first paint, so there is no flash. Use semantic tokens rather than raw palette colors.
+
+## Development rules
+
+Architecture and coding rules for every future step are in [.cursor/rules/clientpilot.mdc](.cursor/rules/clientpilot.mdc).

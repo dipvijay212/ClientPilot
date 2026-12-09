@@ -1,0 +1,45 @@
+import type { Client } from "@/types";
+import { generated } from "./generated";
+
+export const mockClients: Client[] = [
+  {
+    id: "cli_001",
+    name: "Priya Shah",
+    company: "Brightleaf Organics",
+    contact: { email: "priya@brightleaf.example", phone: "+1 555 0101", website: "https://brightleaf.example" },
+    address: { city: "Austin", country: "United States", timezone: "America/Chicago" },
+    status: "active",
+    industry: "E-commerce",
+    lifetimeValue: { amount: 18400, currency: "USD" },
+    tags: ["shopify", "retainer"],
+    createdAt: "2026-02-11T10:00:00.000Z",
+    updatedAt: "2026-11-28T15:20:00.000Z",
+  },
+  {
+    id: "cli_002",
+    name: "Daniel Okafor",
+    company: "Northwind Dental Group",
+    contact: { email: "daniel@northwind-dental.example", phone: "+44 20 5550 0102" },
+    address: { city: "London", country: "United Kingdom", timezone: "Europe/London" },
+    status: "active",
+    industry: "Healthcare",
+    lifetimeValue: { amount: 9600, currency: "USD" },
+    tags: ["nextjs", "seo"],
+    createdAt: "2026-04-02T09:30:00.000Z",
+    updatedAt: "2026-11-15T11:00:00.000Z",
+  },
+  {
+    id: "cli_003",
+    name: "Sofia Romero",
+    company: "Atlas Coworking",
+    contact: { email: "sofia@atlascowork.example" },
+    address: { city: "Madrid", country: "Spain", timezone: "Europe/Madrid" },
+    status: "inactive",
+    industry: "Real estate",
+    lifetimeValue: { amount: 4200, currency: "USD" },
+    tags: ["landing-page"],
+    createdAt: "2026-03-18T14:00:00.000Z",
+    updatedAt: "2026-07-01T08:45:00.000Z",
+  },
+  ...generated.clients,
+];
