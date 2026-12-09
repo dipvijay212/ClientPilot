@@ -57,46 +57,72 @@ const pad = (value: number) => String(value).padStart(3, "0");
 
 /** Older leads are further along (or closed); recent leads are mostly early-stage. */
 function statusForAge(age: number): LeadStatus {
-  if (age < 3) return rng.weighted([["new", 70], ["contacted", 30]]);
-  if (age < 14) return rng.weighted([["new", 20], ["contacted", 35], ["interested", 25], ["qualified", 15], ["lost", 5]]);
-  if (age < 30) return rng.weighted([["contacted", 15], ["interested", 15], ["qualified", 20], ["proposal_sent", 28], ["won", 10], ["lost", 12]]);
-  if (age < 120) return rng.weighted([["contacted", 6], ["interested", 6], ["qualified", 8], ["proposal_sent", 12], ["won", 40], ["lost", 28]]);
-  return rng.weighted([["contacted", 6], ["interested", 4], ["qualified", 5], ["proposal_sent", 5], ["won", 32], ["lost", 48]]);
+  if (age < 3) return rng.weighted([["new", 55], ["researching", 25], ["qualified", 20]]);
+  if (age < 14)
+    return rng.weighted([["new", 10], ["researching", 10], ["qualified", 12], ["proposal_ready", 8], ["contacted", 25], ["replied", 12], ["interested", 15], ["meeting_scheduled", 5], ["rejected", 3]]);
+  if (age < 30)
+    return rng.weighted([["contacted", 12], ["replied", 8], ["interested", 12], ["meeting_scheduled", 10], ["negotiation", 20], ["converted", 10], ["rejected", 12], ["do_not_contact", 2]]);
+  if (age < 120)
+    return rng.weighted([["contacted", 5], ["interested", 5], ["meeting_scheduled", 4], ["negotiation", 10], ["converted", 40], ["rejected", 24], ["inactive", 8], ["do_not_contact", 2]]);
+  return rng.weighted([["contacted", 4], ["interested", 3], ["negotiation", 4], ["converted", 32], ["rejected", 38], ["inactive", 15], ["do_not_contact", 3]]);
 }
 
 const SCORE_RANGE: Record<LeadStatus, [number, number]> = {
-  new: [35, 75], contacted: [40, 78], interested: [55, 85], qualified: [65, 92],
-  proposal_sent: [70, 95], won: [80, 98], lost: [10, 45],
+  new: [35, 75], researching: [35, 75], qualified: [55, 88], proposal_ready: [60, 90], contacted: [40, 78],
+  replied: [50, 82], interested: [55, 85], meeting_scheduled: [62, 90], negotiation: [70, 95],
+  converted: [80, 98], rejected: [10, 45], inactive: [10, 40], do_not_contact: [5, 30],
 };
+
+const OPEN_STATUSES: readonly LeadStatus[] = ["qualified", "proposal_ready", "contacted", "replied", "interested", "meeting_scheduled", "negotiation"];
+
+function priorityForScore(score: number): Lead["priority"] {
+  if (score >= 88) return "urgent";
+  if (score >= 72) return "high";
+  if (score >= 45) return "medium";
+  return "low";
+}
 
 // ---------------------------------------------------------------- Leads
 const generatedLeads: Lead[] = [];
 const LEAD_COUNT = 150;
+const usedCompanies = new Set<string>(["Peak Fitness Studios", "Weber & Partners Law", "Spice Route Kitchens", "Carter Photography", "Becker Logistics", "Lotus Wellness Spa"]);
 for (let index = 0; index < LEAD_COUNT; index += 1) {
   // Skew towards recent dates (the business is growing).
   const age = index < 4 ? 0 : Math.floor(364 * rng.next() ** 1.35);
   const first = rng.pick(FIRST_NAMES);
   const last = rng.pick(LAST_NAMES);
   const business = rng.pick(BUSINESS_TYPES);
-  const company = `${rng.pick(BUSINESS_WORDS)} ${business.type}`;
+  // Unique names: two leads must never share a business name (and therefore a website).
+  let company = `${rng.pick(BUSINESS_WORDS)} ${business.type}`;
+  for (let attempt = 0; usedCompanies.has(company); attempt += 1) {
+    company = attempt < 20 ? `${rng.pick(BUSINESS_WORDS)} ${business.type}` : `${rng.pick(BUSINESS_WORDS)} ${business.type} ${index}`;
+  }
+  usedCompanies.add(company);
   const place = rng.pick(COUNTRIES);
   const status = statusForAge(age);
   const [minScore, maxScore] = SCORE_RANGE[status];
+  const score = rng.int(minScore, maxScore);
+  const service = rng.pick(business.service);
   const createdAt = age === 0 ? daysAgo(0, rng.int(6, 10), rng.int(0, 59)) : daysAgo(age, rng.int(7, 18), rng.int(0, 59));
-  const open = ["contacted", "interested", "qualified", "proposal_sent"].includes(status);
-  const lastContactedAt = status === "new" ? undefined : notAfterAnchor(addDays(createdAt, rng.int(1, Math.max(1, Math.min(age, 20)))));
+  const open = OPEN_STATUSES.includes(status);
+  const contacted = !["new", "researching", "qualified", "proposal_ready"].includes(status);
+  const lastContactedAt = !contacted ? undefined : notAfterAnchor(addDays(createdAt, rng.int(1, Math.max(1, Math.min(age, 20)))));
 
   generatedLeads.push({
     id: `led_${pad(100 + index)}`,
     name: `${first} ${last}`,
     company,
-    contact: { email: `${first.toLowerCase()}@${slug(company)}.example`, website: `https://${slug(company)}.example` },
-    address: { city: rng.pick(place.cities), country: place.country },
+    contact: { email: `${first.toLowerCase()}@${slug(company)}.example`, website: `https://${slug(company)}.example`, ...(index < 40 ? { phone: `+1 555-01${String(index).padStart(2, "0")}` } : {}) },
+    address: { street: `${10 + index} ${rng.pick(["Market Street", "King Street", "Park Avenue", "Mill Lane"])}`, city: rng.pick(place.cities), country: place.country },
+    industry: business.industry,
     status,
     source: rng.weighted(SOURCE_WEIGHTS),
-    score: rng.int(minScore, maxScore),
+    score,
+    priority: priorityForScore(score),
     estimatedValue: { amount: rng.int(12, 120) * 100, currency: "USD" },
-    serviceInterest: [rng.pick(business.service)],
+    recommendedService: service,
+    serviceInterest: [service],
+    contactEligibility: status === "do_not_contact" ? "not_eligible" : "eligible",
     lastContactedAt,
     nextFollowUpAt: open ? daysAhead(rng.int(-4, 12), rng.int(9, 16)) : undefined,
     tags: rng.chance(0.2) ? ["hot"] : [],
@@ -108,12 +134,12 @@ for (let index = 0; index < LEAD_COUNT; index += 1) {
 // ---------------------------------------------------------------- Clients (from won leads)
 const generatedClients: Client[] = [];
 generatedLeads
-  .filter((lead) => lead.status === "won")
+  .filter((lead) => lead.status === "converted")
   .forEach((lead) => {
     const createdAt = addDays(lead.createdAt, rng.int(7, 30));
     // A conversion "in the future" hasn't happened yet: the lead is still at the proposal stage.
     if (isAfterAnchor(createdAt)) {
-      lead.status = "proposal_sent";
+      lead.status = "negotiation";
       lead.nextFollowUpAt = daysAhead(rng.int(0, 7), rng.int(9, 16));
       return;
     }
@@ -210,11 +236,11 @@ generatedClients.forEach((client, index) => {
 // ---------------------------------------------------------------- Proposals (follow lead stages)
 const generatedProposals: Proposal[] = [];
 generatedLeads
-  .filter((lead) => ["proposal_sent", "won"].includes(lead.status) || (lead.status === "lost" && rng.chance(0.45)))
+  .filter((lead) => ["negotiation", "converted"].includes(lead.status) || (lead.status === "rejected" && rng.chance(0.45)))
   .forEach((lead, index) => {
     const sentAt = notAfterAnchor(addDays(lead.createdAt, rng.int(3, 10)));
     const status: Proposal["status"] =
-      lead.status === "won" ? "accepted" : lead.status === "lost" ? "rejected" : rng.chance(0.55) ? "viewed" : "sent";
+      lead.status === "converted" ? "accepted" : lead.status === "rejected" ? "rejected" : rng.chance(0.55) ? "viewed" : "sent";
     const respondedAt = status === "accepted" || status === "rejected" ? notAfterAnchor(addDays(sentAt, rng.int(2, 9))) : undefined;
     generatedProposals.push({
       id: `pro_${pad(100 + index)}`,
@@ -231,7 +257,7 @@ generatedLeads
   });
 
 // ---------------------------------------------------------------- Meetings
-const openLeads = generatedLeads.filter((lead) => ["interested", "qualified", "proposal_sent"].includes(lead.status));
+const openLeads = generatedLeads.filter((lead) => ["interested", "meeting_scheduled", "negotiation"].includes(lead.status));
 const generatedMeetings: Meeting[] = Array.from({ length: 12 }, (_, index) => {
   const lead = openLeads[index % Math.max(openLeads.length, 1)];
   const type = rng.pick(["discovery", "proposal_review", "check_in", "project_review"] as const);
@@ -270,7 +296,7 @@ const generatedMessages: InboxMessage[] = Array.from({ length: 14 }, (_, index) 
   return {
     id: `msg_${pad(100 + index)}`,
     fromName: lead.name,
-    fromEmail: lead.contact.email,
+    fromEmail: lead.contact.email ?? "",
     company: lead.company,
     subject: reply.subject,
     snippet: reply.snippet,

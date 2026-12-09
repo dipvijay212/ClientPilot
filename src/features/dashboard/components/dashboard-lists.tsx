@@ -30,20 +30,12 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { LEAD_SOURCE_LABELS, LEAD_STATUS_LABELS } from "@/config";
 import { AI_AGENT_LABELS } from "@/features/ai-agents/constants";
 import { cn, formatCurrency, formatDate, formatRelative } from "@/lib/utils";
-import type { AiAgentId, AiJobStatus, AutomationRun, AutomationRunStatus, Lead, LeadStatus, MeetingLocation, ReplySentiment } from "@/types";
+import type { AiAgentId, AiJobStatus, AutomationRun, AutomationRunStatus, Lead, MeetingLocation, ReplySentiment } from "@/types";
 import type { DashboardData } from "../types";
 import { SectionCard } from "./section-card";
+import { LEAD_STATUS_TONES } from "@/features/leads";
 import { SimulatedBadge } from "./simulated-badge";
 
-const LEAD_STATUS_TONES: Record<LeadStatus, BadgeTone> = {
-  new: "info",
-  contacted: "neutral",
-  interested: "primary",
-  qualified: "primary",
-  proposal_sent: "warning",
-  won: "success",
-  lost: "danger",
-};
 
 const rowLink =
   "flex items-center gap-3 rounded-lg px-2 py-2.5 -mx-2 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-primary";
@@ -61,9 +53,9 @@ export function RecentLeadsCard({ data }: { data: DashboardData }) {
       header: "Lead",
       cell: (lead) => (
         <div className="flex min-w-0 items-center gap-3">
-          <Avatar name={lead.name} size="sm" />
+          <Avatar name={lead.name || lead.company} size="sm" />
           <div className="min-w-0">
-            <p className="truncate font-medium">{lead.name}</p>
+            <p className="truncate font-medium">{lead.name || lead.company}</p>
             <p className="truncate text-xs text-muted-foreground">{lead.company}</p>
           </div>
         </div>
@@ -95,7 +87,7 @@ export function RecentLeadsCard({ data }: { data: DashboardData }) {
         columns={columns}
         data={data.recentLeads}
         getRowId={(lead) => lead.id}
-        onRowClick={() => router.push("/leads")}
+        onRowClick={(lead) => router.push(`/leads/${lead.id}`)}
         emptyState={<ListEmpty icon={Radar} title="No new leads" description="No leads were added in this period. Try a longer date range or run Lead Finder." />}
       />
     </SectionCard>
@@ -123,7 +115,7 @@ export function FollowUpsCard({ data }: { data: DashboardData }) {
                   {isOverdue ? <AlertTriangle className="size-4" aria-hidden="true" /> : <Clock className="size-4" aria-hidden="true" />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{lead.name}</span>
+                  <span className="block truncate text-sm font-medium">{lead.name || lead.company}</span>
                   <span className="block truncate text-xs text-muted-foreground">{lead.company} · {LEAD_STATUS_LABELS[lead.status]}</span>
                 </span>
                 <span className={cn("text-xs whitespace-nowrap", isOverdue ? "font-medium text-danger" : "text-muted-foreground")}>

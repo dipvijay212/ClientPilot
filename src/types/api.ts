@@ -21,6 +21,7 @@ export type ApiErrorCode =
   | "UNAUTHORIZED"
   | "SERVER_ERROR"
   | "STORAGE_ERROR"
+  | "CANCELLED"
   | "UNKNOWN";
 
 export interface ApiError {

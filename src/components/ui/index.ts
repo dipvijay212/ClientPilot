@@ -18,6 +18,7 @@ export { PageHeader, type PageHeaderProps } from "./page-header";
 export { PasswordInput, type PasswordInputProps } from "./password-input";
 export { getPageRange, Pagination, type PaginationProps } from "./pagination";
 export { Popover, type PopoverProps } from "./popover";
+export { SimulatedBadge } from "./simulated-badge";
 export { SearchInput, type SearchInputProps } from "./search-input";
 export { Select, type SelectOption, type SelectProps } from "./select";
 export { Skeleton, SkeletonText } from "./skeleton";

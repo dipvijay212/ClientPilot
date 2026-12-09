@@ -33,14 +33,17 @@ export type ThemePreference = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
 export interface ContactInfo {
-  email: string;
+  /** Optional: discovered businesses often publish no email address. */
+  email?: string;
   phone?: string;
   website?: string;
   linkedinUrl?: string;
 }
 
 export interface Address {
+  street?: string;
   city?: string;
+  state?: string;
   country: string;
   timezone?: string;
 }

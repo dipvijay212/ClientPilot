@@ -1,7 +1,11 @@
-import { placeholderMetadata, RoutePlaceholder } from "@/components/layout/route-placeholder";
+import type { Metadata } from "next";
+import { LeadsView } from "@/features/leads";
 
-export const metadata = placeholderMetadata("/leads");
+export const metadata: Metadata = {
+  title: "All Leads",
+  description: "Capture, score and qualify prospects.",
+};
 
-export default function Page() {
-  return <RoutePlaceholder href="/leads" />;
+export default function LeadsPage() {
+  return <LeadsView />;
 }

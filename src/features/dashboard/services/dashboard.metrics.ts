@@ -13,7 +13,7 @@ import {
   subDays,
   subMonths,
 } from "date-fns";
-import { LEAD_SOURCE_LABELS, LEAD_STATUS_LABELS, PROJECT_STATUS_LABELS } from "@/config";
+import { CLOSED_LEAD_STATUSES, LEAD_PIPELINE, LEAD_SOURCE_LABELS, LEAD_STATUS_LABELS, PROJECT_STATUS_LABELS } from "@/config";
 import { calculateInvoiceTotals } from "@/features/invoices/services/invoices.service";
 import type { LeadSource, LeadStatus, ProjectStatus } from "@/types";
 import type {
@@ -60,15 +60,21 @@ export function percentChange(current: number, previous: number): number | undef
   return Math.round(((current - previous) / previous) * 1000) / 10;
 }
 
-/** Lead pipeline order. "lost" is handled separately (it left the funnel after contact). */
-export const FUNNEL_ORDER: readonly LeadStatus[] = ["new", "contacted", "interested", "qualified", "proposal_sent", "won"];
+/** Funnel stages shown on the dashboard (a subset of the full lead pipeline). */
+export const FUNNEL_ORDER: readonly LeadStatus[] = ["new", "qualified", "contacted", "interested", "negotiation", "converted"];
 
+/**
+ * Position in the full pipeline. Closed statuses count as the furthest stage they
+ * imply: a rejected lead was contacted; inactive and do-not-contact leads only count as leads.
+ */
 function stageIndex(status: LeadStatus): number {
-  return status === "lost" ? 1 : FUNNEL_ORDER.indexOf(status);
+  if (status === "rejected") return LEAD_PIPELINE.indexOf("contacted");
+  if (status === "inactive" || status === "do_not_contact") return 0;
+  return LEAD_PIPELINE.indexOf(status);
 }
 
 function reached(status: LeadStatus, stage: LeadStatus): boolean {
-  return stageIndex(status) >= FUNNEL_ORDER.indexOf(stage);
+  return stageIndex(status) >= LEAD_PIPELINE.indexOf(stage);
 }
 
 interface Bucket {
@@ -228,7 +234,7 @@ export function buildDashboard(data: DashboardCollections, rangeId: DateRangeId,
   const byDesc = <T>(getDate: (item: T) => string | undefined) => (a: T, b: T) => (getDate(b) ?? "").localeCompare(getDate(a) ?? "");
 
   const followUps = data.leads
-    .filter((lead) => lead.nextFollowUpAt && !["won", "lost"].includes(lead.status))
+    .filter((lead) => lead.nextFollowUpAt && !CLOSED_LEAD_STATUSES.includes(lead.status))
     .filter((lead) => inRange(lead.nextFollowUpAt, subDays(todayStart, 7), endOfDay(addDays(now, 14))))
     .map((lead) => ({ lead, dueAt: lead.nextFollowUpAt ?? "", overdue: toDate(lead.nextFollowUpAt ?? "") < now }))
     .sort((a, b) => a.dueAt.localeCompare(b.dueAt));

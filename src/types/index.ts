@@ -2,6 +2,8 @@ export type * from "./common";
 export type * from "./user";
 export type * from "./auth";
 export type * from "./lead";
+export type * from "./lead-discovery";
+export type * from "./website-audit";
 export type * from "./client";
 export type * from "./deal";
 export type * from "./project";

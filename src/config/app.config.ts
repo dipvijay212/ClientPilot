@@ -56,7 +56,7 @@ export const appConfig = {
   },
 
   /** Bump to reset seeded mock data in users' localStorage. */
-  mockDataVersion: 2,
+  mockDataVersion: 3,
 } as const;
 
 export type AppConfig = typeof appConfig;

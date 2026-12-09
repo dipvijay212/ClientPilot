@@ -1,14 +1,50 @@
-import type { DealStage, InvoiceStatus, LeadSource, LeadStatus, ProjectStatus, TaskStatus } from "@/types";
+import type { ContactEligibility, DealStage, InvoiceStatus, LeadSource, LeadStatus, Priority, ProjectStatus, TaskStatus } from "@/types";
 
 /** Human-readable labels for enum-like domain values. */
 export const LEAD_STATUS_LABELS: Record<LeadStatus, string> = {
   new: "New",
-  contacted: "Contacted",
-  interested: "Interested",
+  researching: "Researching",
   qualified: "Qualified",
-  proposal_sent: "Proposal sent",
-  won: "Won",
-  lost: "Lost",
+  proposal_ready: "Proposal ready",
+  contacted: "Contacted",
+  replied: "Replied",
+  interested: "Interested",
+  meeting_scheduled: "Meeting scheduled",
+  negotiation: "Negotiation",
+  converted: "Converted",
+  rejected: "Rejected",
+  inactive: "Inactive",
+  do_not_contact: "Do not contact",
+};
+
+/** Forward pipeline order. Closed statuses sit outside it. */
+export const LEAD_PIPELINE: readonly LeadStatus[] = [
+  "new",
+  "researching",
+  "qualified",
+  "proposal_ready",
+  "contacted",
+  "replied",
+  "interested",
+  "meeting_scheduled",
+  "negotiation",
+  "converted",
+];
+
+/** Statuses where the lead is no longer being worked. */
+export const CLOSED_LEAD_STATUSES: readonly LeadStatus[] = ["converted", "rejected", "inactive", "do_not_contact"];
+
+export const PRIORITY_LABELS: Record<Priority, string> = {
+  low: "Low",
+  medium: "Medium",
+  high: "High",
+  urgent: "Urgent",
+};
+
+export const CONTACT_ELIGIBILITY_LABELS: Record<ContactEligibility, string> = {
+  eligible: "Eligible",
+  needs_review: "Needs review",
+  not_eligible: "Not eligible",
 };
 
 export const LEAD_SOURCE_LABELS: Record<LeadSource, string> = {
@@ -17,6 +53,8 @@ export const LEAD_SOURCE_LABELS: Record<LeadSource, string> = {
   upwork: "Upwork",
   website: "Website",
   cold_outreach: "Cold outreach",
+  lead_finder: "Lead Finder",
+  csv_import: "CSV import",
   other: "Other",
 };
 

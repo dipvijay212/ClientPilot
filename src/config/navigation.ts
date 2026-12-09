@@ -36,8 +36,8 @@ export const navigationGroups: NavGroup[] = [
     id: "acquisition",
     title: "Client Acquisition",
     items: [
-      { title: "Lead Finder", href: "/lead-finder", icon: Radar, description: "Discover businesses that need a better website.", enabled: false },
-      { title: "All Leads", href: "/leads", icon: Users, description: "Capture, score and qualify prospects.", enabled: false },
+      { title: "Lead Finder", href: "/lead-finder", icon: Radar, description: "Discover businesses that need a better website.", enabled: true },
+      { title: "All Leads", href: "/leads", icon: Users, description: "Capture, score and qualify prospects.", enabled: true },
       { title: "Website Audits", href: "/website-audits", icon: ScanSearch, description: "Audit prospect websites for performance, SEO and UX issues.", enabled: false },
       { title: "Sales Pipeline", href: "/pipeline", icon: SquareKanban, description: "Move deals through a drag-and-drop pipeline.", enabled: false },
     ],

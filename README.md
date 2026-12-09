@@ -2,7 +2,7 @@
 
 AI-powered client acquisition, CRM, sales automation and business management platform for a freelance web developer.
 
-> **Status:** App shell, design system, demo authentication and the business dashboard are in place (frontend only, mock data). See [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status:** App shell, design system, demo authentication, the business dashboard, Lead Finder and All Leads are in place (frontend only, mock data). See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Tech stack
 
@@ -106,11 +106,11 @@ src/
 │   ├── mock/            # localStorage Repository implementation
 │   ├── http/            # REST Repository implementation (future backend)
 │   └── repository-factory.ts  # Picks mock or HTTP from config
-├── store/               # Zustand stores (theme, ui)
+├── store/               # Zustand stores (theme, ui, auth, leads, activities)
 └── types/               # Shared TypeScript interfaces
 ```
 
-Features currently scaffolded: `auth`, `dashboard`, `leads`, `clients`, `deals`, `projects`, `invoices`, `tasks` (+ activities).
+Features currently scaffolded: `auth`, `dashboard`, `lead-finder`, `leads`, `website-audits`, `clients`, `deals`, `projects`, `invoices`, `tasks` (+ activities).
 
 ## Design system
 
@@ -122,6 +122,32 @@ Alert · Avatar · Badge · Button (`buttonStyles()` for links) · Card · Check
 - Modal and Drawer use the native `<dialog>` element (focus trap, Escape, focus restore). Put `data-autofocus` on the element that should receive focus.
 - The desktop sidebar collapses to an icon rail; its state, expanded groups and theme persist in localStorage and are applied before first paint.
 - Global search opens with <kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd>.
+
+## Lead Finder
+
+`/lead-finder` (`src/features/lead-finder`) finds businesses that may need a website, a redesign, SEO or custom management software.
+
+- **Filters:** country, state, city, business category, target service, website availability, website quality, contact information, minimum lead score, maximum results and lead source. Filters are validated with Zod.
+- **Search:** `discoveryService` runs the search in stages (build query, find businesses, normalize, check websites, score). It reports progress and can be cancelled through an `AbortSignal`. In demo mode it is `mockOverpassDiscoveryService`: it generates **fictional** OpenStreetMap-style records (`src/mocks/data/overpass.ts`) from a seed, with `.example` domains and fictional phone numbers. It makes no network requests and scrapes nothing. The Overpass QL a live integration would send is shown for reference. With the mock API off, the search posts to the backend at `/lead-finder/search`.
+- **Website honesty:** a missing website field is never treated as "no website". Such businesses show **Not listed · unverified**. Website quality is known only for websites that pass the (simulated) check.
+- **Scoring:** `scoreBusiness()` is a pure function. Every point comes from a named factor, and the detail drawer shows the breakdown.
+- **Results:** table and grid views, sorting, pagination, row selection, a business detail drawer, CSV export (selected rows or all rows), **Save selected** and **Save all eligible**.
+- **Duplicates:** each result is compared with saved leads and with earlier results by source record, website domain, email, phone, or name plus city. Duplicates are not eligible for bulk save. A possible duplicate can still be saved from the drawer.
+- **Persistence:** saved leads go through `leadsService` into the centralized `useLeadStore` (`src/store/leads.store.ts`), with source `lead_finder` and `discovery` metadata. Saved filters and search history (latest 25 searches) are stored through repositories.
+- **Add lead manually** opens a form that checks for duplicates before saving. Websites entered by hand are stored as unverified.
+
+## All Leads
+
+`/leads` and `/leads/[id]` (`src/features/leads`) manage every lead.
+
+- **Statuses (13):** New, Researching, Qualified, Proposal ready, Contacted, Replied, Interested, Meeting scheduled, Negotiation, Converted, Rejected, Inactive, Do not contact. The forward pipeline order is `LEAD_PIPELINE` in `config/constants.ts`.
+- **List:** search, quick filters (status, priority, contact eligibility) and more filters (source, industry, city, tag, score, follow-up, created). Sorting, pagination and row selection. Bulk status change, bulk add/remove tag, bulk delete and CSV export (filtered or selected rows).
+- **Add, edit and delete:** one Zod-validated modal for add and edit, with a duplicate check (website, email, phone, or name plus city) and a "Save anyway" option. Delete always asks for confirmation.
+- **Import CSV:** upload or paste, then a preview where every row is validated and checked for duplicates against saved leads and the file itself. Columns are matched by name with aliases, and a template is available to download. Rows without a contact eligibility are imported as "Needs review".
+- **Detail page:** quick actions, notes and an activity timeline, contact history (emails, calls, follow-ups, meetings), proposal history, website audit history, all lead fields, a status switcher, and the score breakdown (`calculateLeadScore()`, a pure function).
+- **Quick actions:** run website audit, generate proposal (a template-based draft), compose email, schedule follow-up, schedule meeting, convert to client (links to an existing client when one matches). Email sending is not connected, so compose opens your email app and logs the message to the contact history. Website audits are **simulated** in demo mode and make no request to the site.
+- **Do not contact:** blocks every outreach action in the UI and in `useLeadActions`. The leads service also enforces it on every write: such leads are always "Not eligible" and have no follow-up date.
+- **State:** `useLeadStore` and `useActivityStore` (`src/store`) are shared Zustand stores over the services (localStorage in mock mode). Status changes are logged to the activity timeline automatically.
 
 ## Dashboard
 

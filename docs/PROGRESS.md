@@ -1,6 +1,6 @@
 # ClientPilot AI — Project Progress
 
-Last updated: 2026-12-09 (through Phase 2a: dashboard)
+Last updated: 2026-12-09 (through Phase 2c: All Leads)
 
 Legend: ✅ done · 🚧 in progress · ⬜ not started
 
@@ -64,9 +64,44 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
 | Deterministic 12-month mock dataset, date rebasing to today | ✅ | `mocks/data/generated.ts`, `mocks/anchor.ts` |
 | Logic tests (metrics, rebasing, CSV, honest status) | ✅ | Ad-hoc script, 37 checks |
 
+## Phase 2b — Lead Finder ✅
+
+| Item | Status | Notes |
+| --- | --- | --- |
+| Search filters (country, state, city, category, target service, website availability and quality, contact info, minimum score, max results, lead source) | ✅ | RHF + Zod; cascading location selects; Google Places is listed as "not configured" |
+| Mock Overpass discovery service (async stages, progress, cancel) | ✅ | Fictional seeded records, `.example` domains, no network calls; Overpass QL shown for reference |
+| Website verification status (verified / unverified / unreachable) | ✅ | Missing website = "Not listed · unverified", never "no website" |
+| Explainable lead scoring and recommended service | ✅ | `scoreBusiness()` pure function, breakdown shown in drawer |
+| Results: table + grid, sorting, pagination, row selection | ✅ | |
+| Save selected / save all eligible / save one from drawer | ✅ | Into centralized `useLeadStore` via `leadsService.createMany` |
+| Duplicate detection | ✅ | Against saved leads and within results (record, domain, email, phone, name + city) |
+| CSV export | ✅ | Selected rows or all rows, formula-injection safe |
+| Business detail drawer | ✅ | Contact, location, score breakdown, source tags |
+| Add lead manually | ✅ | Duplicate warning with "Save anyway" |
+| Search history + saved search filters | ✅ | Repositories `lead-finder-history` (latest 25), `lead-finder-saved-searches` |
+| Logic tests (filters, cancel, determinism, duplicates, honesty, schema, CSV) | ✅ | Ad-hoc script, 34 checks |
+
+## Phase 2c — All Leads ✅
+
+| Item | Status | Notes |
+| --- | --- | --- |
+| Lead fields (business, contact person, email, phone, website, industry, address, source, score, priority, value, recommended service, status, notes, tags, contact eligibility, dates) | ✅ | `priority`, `industry`, `recommendedService`, `contactEligibility`, `address.street` added to `Lead` |
+| 13 lead statuses | ✅ | Dashboard funnel and mock generator migrated; `mockDataVersion` → 3 |
+| Listing: search, advanced filters, sorting, pagination, selection | ✅ | `/leads` |
+| Bulk status update, bulk tagging, bulk deletion | ✅ | `leadsService.updateMany` / `removeMany` |
+| Add / edit modal, delete confirmation | ✅ | Duplicate prevention with "Save anyway" |
+| Import CSV with preview and validation | ✅ | Header aliases, per-row errors, duplicate detection vs saved leads and within the file |
+| Export CSV | ✅ | Filtered or selected rows; round-trips through import |
+| Lead details page | ✅ | `/leads/[id]`, params read inside Suspense (Cache Components) |
+| Lead scoring breakdown | ✅ | Calculated factors + adjustment to the stored score |
+| Notes and activity timeline, contact history, proposal history, website audit history | ✅ | Shared `useActivityStore` |
+| Quick actions: website audit, proposal, email, follow-up, meeting, convert to client | ✅ | Audits simulated; email is logged, not sent |
+| Do not contact blocks outreach | ✅ | UI, action hook and service-level rule |
+| Logic tests | ✅ | Ad-hoc script, 50 checks (+ Lead Finder 34) |
+
 ## Phase 2 — Core CRM ⬜
 
-- ⬜ Leads (list, filters, create/edit form, scoring, follow-ups)
+- ✅ Leads (see Phase 2c)
 - ⬜ Clients (list, detail with history)
 - ⬜ Deals pipeline (dnd-kit Kanban)
 
@@ -110,3 +145,14 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
 | 2026-12-09 | Dashboard numbers come from one pure function (`buildDashboard`) over the shared collections, so every panel agrees. |
 | 2026-12-09 | Demo mode never shows a live connection: services are "simulated" or "not configured". The AI worker state "connected" was replaced by "simulated" in mock mode. |
 | 2026-12-09 | Lead pipeline gained an `interested` stage (between contacted and qualified) for the funnel. |
+| 2026-12-09 | Lead Finder discovery is mocked as a fictional Overpass source; no scraping or external API calls. The future backend will run Overpass queries and website checks server-side. |
+| 2026-12-09 | `ContactInfo.email` is optional and `Address.state` was added: discovered businesses often publish no email. New lead source `lead_finder`; leads carry optional `discovery` metadata. |
+| 2026-12-09 | A missing website field means "unverified", never "no website"; website quality is "unknown" unless the website was verified. |
+| 2026-12-09 | Added a centralized `useLeadStore` (Zustand) over `leadsService`; modules read and add leads through it. |
+| 2026-12-09 | `SimulatedBadge` moved to `components/ui` now that dashboard and Lead Finder both use it. Added the `CANCELLED` API error code. |
+| 2026-12-09 | Lead statuses replaced with a 13-step model (`LEAD_PIPELINE` + closed statuses). Old values map: won → converted, lost → rejected, proposal_sent → negotiation. |
+| 2026-12-09 | "Do not contact" is a service-level rule (eligibility forced to Not eligible, follow-up cleared), not just a UI state, so imports, bulk edits and future integrations cannot bypass it. |
+| 2026-12-09 | Duplicate matching moved from Lead Finder to the leads feature, shared by Lead Finder, the lead form, CSV import and conversion. |
+| 2026-12-09 | Lead score breakdown is calculated from lead data; any difference from the stored score is shown as an explicit adjustment rather than hidden. |
+| 2026-12-09 | Email sending is not integrated: "Compose email" opens the user's mail app and logs the message. Website audits are simulated and never request the site. |
+| 2026-12-09 | Generated mock leads have unique company names and phone numbers (previously some collided and looked like duplicates). |
